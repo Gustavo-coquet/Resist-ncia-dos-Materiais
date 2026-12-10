@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlexoCompressão — flexão composta</title>
+<meta name="claude:search" content="Calculadora de flexão composta (flexo-compressão) em seção retangular. Informe dimensões, excentricidades e carga para ver inércias, tensões nos vértices, linha neutra e diagramas 3D animados e 2D.">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f8;color:#272b30;font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+header{background:#fff;box-shadow:0 1px 4px #0002;padding:12px 20px;font-size:14px}
+header b{font-weight:400;margin-right:8px}
+main{max-width:1210px;margin:0 auto;padding:6px 12px 24px}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(310px,1fr))}
+.card{background:#fff;border:1px solid #dee2e6;border-radius:4px;padding:20px 24px;min-width:0}
+hr{border:0;border-top:1px solid #d5d9dd;margin:16px 0}
+input,select,button{font:inherit;color:#4f575e;border:1px solid #ced4da;border-radius:4px;background:#fff;min-width:0}
+input,select{height:40px;padding:0 14px;width:100%}
+input::placeholder{color:#6a7178}
+button{cursor:pointer}
+#secao{display:block;width:100%;max-width:340px;margin:0 auto;font-family:Calibri,Carlito,"Segoe UI",sans-serif}
+#presets{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid #45b6fe;border-radius:4px;overflow:hidden}
+#presets button{border:0;border-radius:0;padding:0;height:44px}
+#presets button+button{border-left:1px solid #45b6fe}
+#presets svg{display:block;width:100%;height:100%}
+.vert{position:relative;width:160px;height:154px;margin:0 auto 10px}
+.vert svg{position:absolute;left:30px;top:27px}
+.vert p{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;margin:0;line-height:1.35;color:#000}
+.vert input{position:absolute;width:34px;height:24px;padding:0;text-align:center;color:#000;border-color:transparent;z-index:1}
+.vert input:hover,.vert input:focus{border-color:#45b6fe}
+#vC{left:0;top:0}#vD{right:0;top:0}#vA{left:0;bottom:0}#vB{right:0;bottom:0}
+.campos{display:grid;grid-template-columns:repeat(2,minmax(0,145px));justify-content:center;gap:16px 20px}
+label{display:block;font-weight:600;color:#4f575e}
+label>input,label>select{display:block;font-weight:400;margin-top:1px}
+.unid{display:grid;grid-template-columns:repeat(2,minmax(0,145px));justify-content:center;gap:20px;margin-top:8px}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px;background:#f3f6f8;border:1px solid #272b30;border-radius:4px;padding:16px 10px}
+.res span{display:block;font-weight:600;color:#4f575e}
+output{display:block;padding-left:3px;color:#4f575e;min-height:21px;overflow-wrap:anywhere}
+.cubos{display:flex;justify-content:space-around}
+#untensao{display:flex;justify-content:flex-end;align-items:center;margin-bottom:8px;font-weight:600;color:#4f575e}
+#untensao span{margin-right:10px}
+#untensao button{border-color:#45b6fe;color:#0b6fb8;padding:3px 14px;border-radius:0}
+#untensao button:first-of-type{border-radius:4px 0 0 4px}
+#untensao button:last-of-type{border-radius:0 4px 4px 0;border-left:0}
+#untensao button[aria-pressed=true]{background:#45b6fe;color:#04263d}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:24px;margin:26px 0 20px}
+nav button{color:#45b6fe;border-color:#45b6fe;font-weight:600;padding:8px 17px}
+nav button:hover,nav button[aria-pressed=true]{background:#e8f6ff}
+#quadro{position:relative;border:4px solid #80efff;border-radius:6px;background:#000}
+#cena{display:block;width:100%;height:min(70vh,560px);min-height:340px;touch-action:none;cursor:grab}
+.ferr{position:absolute;right:8px;top:8px;display:flex;gap:6px}
+.ferr button{background:#000a;color:#fff;border-color:#555;padding:2px 10px}
+</style>
+</head>
+<body>
+<header><b>FlexoCompressao</b> By DSc: Gustavo Braga</header>
+<main>
+<div class="cards">
+  <section class="card">
+    <svg id="secao" viewBox="60 40 485 485" role="img" aria-label="Seção com o ponto de aplicação de P"></svg>
+    <hr>
+    <div id="presets"></div>
+  </section>
+  <section class="card">
+    <div class="vert">
+      <svg width="100" height="100" viewBox="0 0 100 100" fill="none" stroke="#000" stroke-width="2"><path d="M1 37V1H33M67 1H99V37M99 63V99H67M33 99H1V63"/></svg>
+      <p>Vértices<br>Editáveis</p>
+      <input id="vC" value="C" maxlength="4" aria-label="Vértice superior esquerdo"><input id="vD" value="D" maxlength="4" aria-label="Vértice superior direito">
+      <input id="vA" value="A" maxlength="4" aria-label="Vértice inferior esquerdo"><input id="vB" value="B" maxlength="4" aria-label="Vértice inferior direito">
+    </div>
+    <div class="campos">
+      <label><span id="la">Valor de a</span><input id="a" inputmode="decimal" placeholder="Insira a" autocomplete="off"></label>
+      <label><span id="lb">Valor de b</span><input id="b" inputmode="decimal" placeholder="insira b" autocomplete="off"></label>
+      <label><span id="ley">Valor de ey (+)</span><input id="ey" inputmode="decimal" placeholder="Insira ey" autocomplete="off"></label>
+      <label><span id="lez">Valor de ez (+)</span><input id="ez" inputmode="decimal" placeholder="Insira ez" autocomplete="off"></label>
+      <label><span id="lP">Valor da carga P</span><input id="P" inputmode="text" placeholder="Insira P" autocomplete="off"></label>
+      <label>Quadrante de P<select id="quad"></select></label>
+    </div>
+  </section>
+  <section class="card">
+    <div class="unid"><select id="forca" aria-label="Unidade de força"></select><select id="comp" aria-label="Unidade de comprimento"></select></div>
+    <hr>
+    <div class="res">
+      <div><span id="tih"></span><output id="ih"></output></div>
+      <div><span id="tiv"></span><output id="iv"></output></div>
+    </div>
+    <hr>
+    <div id="untensao" role="group" aria-label="Unidade das tensões"><span>Tensões em</span><button type="button" aria-pressed="true">MPa</button><button type="button" aria-pressed="false">kPa</button></div>
+    <div class="res">
+      <div><span id="tC"></span><output id="sC"></output></div>
+      <div><span id="tD"></span><output id="sD"></output></div>
+      <div><span id="tA"></span><output id="sA"></output></div>
+      <div><span id="tB"></span><output id="sB"></output></div>
+    </div>
+    <hr>
+    <div class="cubos"><svg width="80" height="72" viewBox="0 0 80 72" role="img" aria-label="P-"><g stroke="#000" stroke-width="1.5" stroke-linejoin="round"><path d="M13 44L31 28H72L56 44Z" fill="#d4d4d4"/><path d="M13 44H56V72H13Z" fill="#c3c3c3"/><path d="M56 44L72 28V72H56Z" fill="#b4b4b4"/><path d="M40 52V12M40 4l-4 12h8z" fill="#000"/></g><text x="45" y="16" font-size="17">P−</text></svg><svg width="80" height="72" viewBox="0 0 80 72" role="img" aria-label="P+"><g stroke="#000" stroke-width="1.5" stroke-linejoin="round"><path d="M13 44L31 28H72L56 44Z" fill="#d4d4d4"/><path d="M13 44H56V72H13Z" fill="#c3c3c3"/><path d="M56 44L72 28V72H56Z" fill="#b4b4b4"/><path d="M40 4V46M40 54l-4-12h8z" fill="#000"/></g><text x="45" y="16" font-size="17">P+</text></svg></div>
+  </section>
+</div>
+<nav id="vistas"></nav>
+<div id="quadro"><canvas id="cena" aria-label="Diagrama de tensões"></canvas><div class="ferr"><button type="button" id="modo2d" hidden></button><button type="button" id="zerar" hidden>Zoom 100%</button><button type="button" id="giro"></button></div></div>
+</main>
+<script>
+"use strict";
+// Quadrantes [sinal horizontal, sinal vertical], no sentido anti-horário.
+const QUADRANTES={Primeiro:[1,1],Segundo:[-1,1],Terceiro:[-1,-1],Quarto:[1,-1]};
+const FORCAS={kN:1e3,N:1,MN:1e6,kgf:9.80665,tf:9806.65,lbf:4.4482216152605,kip:4448.2216152605};
+const COMPRIMENTOS={mm:1e-3,cm:1e-2,m:1,"in":.0254,ft:.3048};
+const TENSOES={MPa:1e6,kPa:1e3,GPa:1e9,"kgf/cm²":98066.5,"tf/m²":9806.65,psi:6894.757293168,ksi:6894757.293168};
+const EIXOS=[["y","z","#9ad9ea"],["z","y","#efe4b0"],["y","x","#ffaec9"],["x","y","#c8bfe7"]];
+const COMP="#e35cf6",TRAC="#1ed757",LINHA="#45b6fe",PILAR="#ffee00";
+const $=id=>document.getElementById(id);
+const nomes=k=>$("v"+k).value;
+let eixo=EIXOS[0],unT="MPa";
+let zoom=1,ox=0,oy=0,modoSuper=true;
+
+function calcular(a,b,ey,ez,P,q,forca,comp,tensao){
+  const [su,sv]=QUADRANTES[q],eu=su*Math.abs(ez),ev=sv*Math.abs(ey);
+  const area=a*b,ih=b*a**3/12,iv=a*b**3/12;
+  const f=FORCAS[forca]/COMPRIMENTOS[comp]**2/TENSOES[tensao];
+  const sigma=(u,v)=>-P*(1/area+ev*v/ih+eu*u/iv)*f;
+  const cantos={A:[-b/2,-a/2],B:[b/2,-a/2],C:[-b/2,a/2],D:[b/2,a/2]},s={};
+  for(const k in cantos)s[k]=sigma(...cantos[k]);
+  // parcelas da superposição: normal, flexão no eixo horizontal e no vertical
+  const parcelas=[(u,v)=>-P*f/area,(u,v)=>-P*ev*v*f/ih,(u,v)=>-P*eu*u*f/iv];
+  return{a,b,eu,ev,P,ih,iv,sigma,cantos,s,parcelas};
+}
+// parte do polígono convexo em que sinal*f >= 0
+function recortar(pol,f,sinal){
+  const out=[];
+  pol.forEach((p,i)=>{
+    const q=pol[(i+1)%pol.length],fp=sinal*f(...p),fq=sinal*f(...q);
+    if(fp>=0)out.push(p);
+    if(fp*fq<0){const t=fp/(fp-fq);out.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])]);}
+  });
+  return out;
+}
+function linhaNeutra(r){
+  const pts=[];
+  for(const [i,j] of ["AB","BD","DC","CA"]){
+    const s=r.s[i],t=r.s[j];
+    if(s*t<0){const k=s/(s-t),p=r.cantos[i],q=r.cantos[j];pts.push([p[0]+k*(q[0]-p[0]),p[1]+k*(q[1]-p[1])]);}
+  }
+  return pts;
+}
+// notação científica só a partir de 10³ ou 10⁻³
+const fmt=x=>Math.abs(x)<1e-12?"0":(Math.abs(x)>=1e3||Math.abs(x)<=1e-3)?x.toExponential(3):String(+x.toPrecision(4));
+
+let res=null,vista="Esquema",girando=!matchMedia("(prefers-reduced-motion: reduce)").matches,azim=-.45,elev=.38,arrasto=null;
+
+function preparar(c,w,h){
+  const d=window.devicePixelRatio||1;
+  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d);}
+  const g=c.getContext("2d");g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return g;
+}
+function caminho(g,pts,fechar){g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));if(fechar)g.closePath();}
+function linha(g,pts,cor,lw){caminho(g,pts);g.strokeStyle=cor;g.lineWidth=lw;g.stroke();}
+function poli(g,pts,cor,alfa){caminho(g,pts,true);g.globalAlpha=alfa;g.fillStyle=cor;g.fill();g.globalAlpha=1;}
+function texto(g,t,x,y,cor,tam,al){g.fillStyle=cor;g.font=(tam||12)+"px system-ui,sans-serif";g.textAlign=al||"center";g.textBaseline="middle";g.fillText(t,x,y);}
+function seta(g,x0,y0,x1,y1,cor,lw){
+  linha(g,[[x0,y0],[x1,y1]],cor,lw);
+  const t=Math.atan2(y1-y0,x1-x0),n=7+lw*2;
+  poli(g,[[x1,y1],[x1-n*Math.cos(t-.4),y1-n*Math.sin(t-.4)],[x1-n*Math.cos(t+.4),y1-n*Math.sin(t+.4)]],cor,1);
+}
+
+function desenharSecao(){
+  const [v,u,cor]=eixo,[su,sv]=QUADRANTES[$("quad").value];
+  const px=302+su*63,py=284-sv*90;
+  const L=(x1,y1,x2,y2,w)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="${w||1.5}"/>`;
+  const T=(x,y,t,tam,anc)=>`<text x="${x}" y="${y}" font-size="${tam||30}" text-anchor="${anc||"middle"}">${t}</text>`;
+  const S=(p)=>`<path d="${p}"/>`;
+  const e=(x,y,i)=>`<text x="${x}" y="${y}" font-size="32" text-anchor="middle">e<tspan font-size="26" dy="7">${i}</tspan></text>`;
+  $("secao").innerHTML=
+    `<rect x="124" y="108" width="352" height="352" fill="${cor}" stroke="#000" stroke-width="5"/>`+
+    L(302,65,302,460)+S("M302 53l-6 20h12z")+L(124,284,515,284)+S("M531 284l-20-6v12z")+
+    T(320,74,v,32)+T(521,272,u,32)+
+    T(184,165,"2º Q")+T(421,156,"1º Q")+T(179,427,"3º Q")+T(417,427,"4º Q")+
+    L(px-su*78,py,px+su*21,py)+L(px,py-sv*22,px,py+sv*105)+`<circle cx="${px}" cy="${py}" r="7"/>`+
+    e(px-su*37,py-sv*16+(sv<0?-6:0),u)+e(px+su*20,(py+284)/2+8,v)+
+    L(84,125,84,262)+L(84,324,84,450)+S("M84 110l-6 20h12zM84 465l-6-20h12z")+T(84,297,"a",32)+
+    L(135,500,283,500)+L(325,500,465,500)+S("M121 500l20-6v12zM479 500l-20-6v12z")+T(304,510,"b",32);
+}
+
+// monta a cena 3D como lista de primitivas e desenha de trás para a frente
+function cena3d(g,w,h){
+  const r=res,L=Math.max(r.a,r.b),a=r.a/L,b=r.b/L,alt=1.6;
+  const smax=Math.max(...Object.values(r.s).map(Math.abs))||1,esc=.5/smax;
+  const pts={};for(const k in r.cantos)pts[k]=[r.cantos[k][0]/L,r.cantos[k][1]/L];
+  const ordem=["A","B","D","C"],cont=ordem.map(k=>pts[k]);
+  const sig=(u,v)=>r.sigma(u*L,v*L),esquema=vista==="Esquema",d=esquema?b/2+.45:0;
+  const raio=Math.hypot(d+b/2+.15,a/2+.1);
+  const escala=Math.min(w/(2*raio+.1),h/(alt+1.5+(esquema?.3:.1)));
+  const ce=Math.cos(elev),se=Math.sin(elev),ct=Math.cos(azim),st=Math.sin(azim);
+  const proj=([x,y,z])=>{const xr=x*ct-y*st,yr=x*st+y*ct,zz=z+(alt-.9)/2;
+    return[w/2+xr*escala,h/2-(zz*ce+yr*se)*escala,yr*ce-zz*se];};
+  const itens=[];
+  const add=(p3,desenho,vies)=>{const p=p3.map(proj);itens.push({z:p.reduce((s,q)=>s+q[2],0)/p.length-(vies||0),f:()=>desenho(p)});};
+  const seg=(p,q,cor,lw,vies)=>add([p,q],s=>linha(g,s,cor,lw),vies);
+  const rot=(t,p,cor,tam)=>add([p],s=>texto(g,t,s[0][0],s[0][1],cor,tam),10);
+  const mix=(p,q,t)=>p.map((x,i)=>x+t*(q[i]-x));
+
+  function pilar(dx){
+    ordem.forEach((k,i)=>{
+      const [u,v]=pts[k],[u2,v2]=pts[ordem[(i+1)%4]];
+      seg([u+dx,v,0],[u2+dx,v2,0],PILAR,1.4);seg([u+dx,v,-alt],[u2+dx,v2,-alt],PILAR,1.4);
+      for(let j=0;j<6;j++)seg([u+dx,v,-alt*j/6],[u+dx,v,-alt*(j+1)/6],PILAR,1.4);
+      rot(nomes(k),[u*1.18+dx,v*1.18,0],"#ff5050",15);
+    });
+  }
+  function secao(dx){
+    for(const [sinal,cor] of [[-1,COMP],[1,TRAC]]){
+      const p=recortar(cont,sig,sinal);
+      if(p.length>2)add(p.map(([u,v])=>[u+dx,v,0]),s=>poli(g,s,cor,.35));
+    }
+    const ln=linhaNeutra(r).map(([u,v])=>[u/L+dx,v/L,0]);
+    if(ln.length===2)seg(ln[0],ln[1],"#fff",2,.05);
+  }
+  function diagrama(dx){
+    const topo=(u,v)=>[u+dx,v,sig(u,v)*esc];
+    cont.forEach((p,i)=>{
+      const q=cont[(i+1)%4],sp=sig(...p),sq=sig(...q);
+      let trechos=[[p,q]];
+      if(sp*sq<0){const m=mix(p,q,sp/(sp-sq));trechos=[[p,m],[m,q]];}
+      for(const [m1,m2] of trechos){
+        const cor=sig(...mix(m1,m2,.5))>0?TRAC:COMP;
+        for(let j=0;j<=20;j++){const [u,v]=mix(m1,m2,j/20);seg([u+dx,v,0],topo(u,v),cor,1);}
+      }
+    });
+    const tampa=ordem.map(k=>topo(...pts[k]));
+    tampa.forEach((p,i)=>seg(p,tampa[(i+1)%4],LINHA,2,.02));
+    for(const k of ordem){const p=topo(...pts[k]);rot(fmt(r.s[k]),[p[0],p[1],p[2]+(p[2]>=0?.1:-.1)],"#fff",12);}
+  }
+  function carga(dx){
+    const u=r.eu/L+dx,v=r.ev/L,[z0,z1]=r.P>=0?[.75,0]:[0,.75];
+    add([[u,v,z0],[u,v,z1]],s=>seta(g,s[0][0],s[0][1],s[1][0],s[1][1],"#fff",2),5);
+    rot("P = "+$("P").value+" "+$("forca").value,[u,v,.88],"#fff",13);
+    seg([dx,0,0],[dx+b*.72,0,0],"#f33",1.5,.1);seg([dx,0,0],[dx,a*.8,0],"#f33",1.5,.1);
+    rot(eixo[1],[dx+b*.8,0,0],"#f66",13);rot(eixo[0],[dx,a*.9,0],"#f66",13);
+  }
+  // sólido opaco: duas cunhas (tração acima da seção, compressão abaixo).
+  // Só as faces voltadas para a câmera são pintadas.
+  function cunha(sinal){
+    const reg=recortar(cont,sig,sinal);
+    if(reg.length<3)return;
+    const base=reg.map(([u,v])=>[u,v,0]),topo=reg.map(([u,v])=>[u,v,sig(u,v)*esc]);
+    const faces=[[base,.7],[topo,.85]];
+    reg.forEach((p,i)=>{const j=(i+1)%reg.length;faces.push([[base[i],base[j],topo[j],topo[i]],1]);});
+    const todos=base.concat(topo),meio=[0,1,2].map(k=>todos.reduce((t,p)=>t+p[k],0)/todos.length);
+    const camera=[-st*ce,-ct*ce,se],rgb=sinal>0?[30,215,87]:[227,92,246];
+    for(const [f,luz] of faces){
+      // normal da face (método de Newell), apontada para fora
+      let n=[0,0,0];
+      f.forEach((p,i)=>{const q=f[(i+1)%f.length];
+        n[0]+=(p[1]-q[1])*(p[2]+q[2]);n[1]+=(p[2]-q[2])*(p[0]+q[0]);n[2]+=(p[0]-q[0])*(p[1]+q[1]);});
+      if(Math.hypot(...n)<1e-9)continue;
+      const c=[0,1,2].map(k=>f.reduce((t,p)=>t+p[k],0)/f.length);
+      if(n.reduce((t,x,k)=>t+x*(c[k]-meio[k]),0)<0)n=n.map(x=>-x);
+      if(n.reduce((t,x,k)=>t+x*camera[k],0)<=1e-9)continue;
+      const tela=f.map(proj);
+      poli(g,tela,`rgb(${rgb.map(x=>Math.round(x*luz)).join(",")})`,1);
+      caminho(g,tela,true);g.strokeStyle=LINHA;g.lineWidth=1.5;g.stroke();
+    }
+  }
+  function cenaSolida(){
+    const aresta=(p,q,lw)=>linha(g,[proj(p),proj(q)],PILAR,lw||1.4);
+    const canto=ordem.map(k=>pts[k]),normais=[[0,-1],[1,0],[0,1],[-1,0]];
+    const frente=normais.map(([x,y])=>-(x*st+y*ct)*ce>0);   // faces do pilar visíveis
+    const atras=[],naFrente=[];
+    canto.forEach(([u,v],i)=>{
+      const [u2,v2]=canto[(i+1)%4];
+      (frente[i]?naFrente:atras).push([[u,v,-alt],[u2,v2,-alt]]);
+      (frente[i]||frente[(i+3)%4]?naFrente:atras).push([[u,v,-alt],[u,v,0]]);
+    });
+    const [primeiro,depois]=se>=0?[-1,1]:[1,-1];
+    atras.forEach(([p,q])=>aresta(p,q));
+    cunha(primeiro);
+    naFrente.forEach(([p,q])=>aresta(p,q));
+    canto.forEach(([u,v],i)=>{const [u2,v2]=canto[(i+1)%4];aresta([u,v,0],[u2,v2,0]);});
+    cunha(depois);
+    for(const k of ordem){
+      const [u,v]=pts[k],z=sig(u,v)*esc,a_=proj([u*1.18,v*1.18,0]),t=proj([u,v,z+(z>=0?.1:-.1)]);
+      texto(g,nomes(k),a_[0],a_[1],"#ff5050",15);texto(g,fmt(r.s[k]),t[0],t[1],"#fff",12);
+    }
+  }
+  if(vista==="Diagrama Sólido"){cenaSolida();return;}
+  if(esquema){pilar(-d);secao(-d);carga(-d);pilar(d);diagrama(d,false);}
+  else{pilar(0);secao(0);diagrama(0,false);}
+  itens.sort((p,q)=>q.z-p.z).forEach(i=>i.f());
+}
+
+function cena2d(g,w,h){
+  const r=res,L=Math.max(r.a,r.b),a=r.a/L,b=r.b/L,s=r.s,folga=.4;
+  const smax=Math.max(...Object.values(s).map(Math.abs))||1,esc=.26/smax;
+  const estreito=w<620,mx=estreito?folga+.35:1.0;
+  const base=-a/2-folga-.36,topoY=a/2+folga+.36,rodape=estreito?110:50;
+  const E=Math.min(w/(b+2*mx),(h-rodape)/(topoY-base));
+  const T=(u,v)=>[w/2+u*E,10+(topoY-v)*E];
+  const pts={};for(const k in r.cantos)pts[k]=[r.cantos[k][0]/L,r.cantos[k][1]/L];
+  const cont=["A","B","D","C"].map(k=>pts[k]);
+  for(const [sinal,cor] of [[-1,COMP],[1,TRAC]]){
+    const p=recortar(cont,(u,v)=>r.sigma(u*L,v*L),sinal);
+    if(p.length>2)poli(g,p.map(q=>T(...q)),cor,1);
+  }
+  linha(g,cont.concat([cont[0]]).map(q=>T(...q)),PILAR,2);
+  const ln=linhaNeutra(r);
+  if(ln.length===2)linha(g,ln.map(([u,v])=>T(u/L,v/L)),"#000",2);
+  for(const [i,j,nx,ny] of [["C","D",0,1],["A","B",0,-1],["A","C",-1,0],["B","D",1,0]]){
+    const p=[pts[i][0]+nx*folga,pts[i][1]+ny*folga],q=[pts[j][0]+nx*folga,pts[j][1]+ny*folga];
+    const fora=(P,val)=>[P[0]+nx*val*esc,P[1]+ny*val*esc];
+    for(let k=0;k<=36;k++){
+      const t=k/36,base_=[p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])],val=s[i]+t*(s[j]-s[i]);
+      linha(g,[T(...base_),T(...fora(base_,val))],val>0?TRAC:COMP,1);
+    }
+    linha(g,[T(...p),T(...q)],PILAR,2);
+    linha(g,[p,fora(p,s[i]),fora(q,s[j]),q].map(z=>T(...z)),LINHA,1.5);
+  }
+  const valores=[];
+  for(const k of ["C","D","A","B"]){
+    const [u,v]=pts[k],su=Math.sign(u),sv=Math.sign(v);
+    texto(g,nomes(k),...T(u+su*.07,v+sv*.07),"#fff",14);
+    const t="σ"+nomes(k)+" = "+fmt(s[k])+" "+unT;
+    valores.push(t);
+    if(!estreito)texto(g,t,...T(u+su*.5,v+sv*.5),"#fff",13,su>0?"left":"right");
+  }
+  const lns=[];
+  for(const [i,j] of ["AB","CD","AC","BD"]){
+    if(s[i]*s[j]<0){
+      const lado=("AB CD".includes(i+j))?r.b:r.a;
+      lns.push("LN: "+nomes(i)+nomes(j)+" = "+(lado*s[i]/(s[i]-s[j])).toFixed(3)+" "+$("comp").value);
+    }
+  }
+  let y=10+(topoY-base)*E+8;
+  if(estreito){
+    texto(g,valores[0],w*.27,y,"#fff",12);texto(g,valores[1],w*.73,y,"#fff",12);y+=19;
+    texto(g,valores[2],w*.27,y,"#fff",12);texto(g,valores[3],w*.73,y,"#fff",12);y+=22;
+  }
+  texto(g,lns.join("     ")||"Linha neutra fora da seção",w/2,y,"#fff",13);
+  texto(g,"■ compressão",w/2-6,y+22,COMP,13,"right");texto(g,"■ tração",w/2+6,y+22,TRAC,13,"left");
+}
+
+// superposição: normal + flexão em z + flexão em y = total
+function superposicao(g,w,h){
+  const r=res,L=Math.max(r.a,r.b),a=r.a/L,b=r.b/L,folga=.3,alcance=.2;
+  const smax=Math.max(...Object.values(r.s).map(Math.abs))||1,esc=alcance/smax;
+  const cols=w>=800?4:2,lins=4/cols,alto=w<640?66:34,cw=w/cols,ch=(h-alto)/lins;
+  const meiaL=b/2+folga+alcance,meiaA=a/2+folga+alcance;
+  const E=Math.max(1,Math.min((cw-22)/(2*meiaL),(ch-92)/(2*meiaA)));
+  const letra=cw<230?10:12;
+  const paineis=[["Normal",r.parcelas[0]],["Flexão em "+eixo[1],r.parcelas[1]],["Flexão em "+eixo[0],r.parcelas[2]],["Total",r.sigma]];
+  paineis.forEach(([titulo,sig],n)=>{
+    const cx=cw*(n%cols+.5),topo=alto+ch*Math.floor(n/cols),cy=topo+22+meiaA*E;
+    const T=(u,v)=>[cx+u*E,cy-v*E];
+    const f=(u,v)=>sig(u*L,v*L);
+    const pts={};for(const k in r.cantos)pts[k]=[r.cantos[k][0]/L,r.cantos[k][1]/L];
+    const cont=["A","B","D","C"].map(k=>pts[k]),val={};for(const k in pts)val[k]=f(...pts[k]);
+    for(const [sinal,cor] of [[-1,COMP],[1,TRAC]]){
+      const p=recortar(cont,f,sinal);
+      if(p.length>2)poli(g,p.map(q=>T(...q)),cor,1);
+    }
+    linha(g,cont.concat([cont[0]]).map(q=>T(...q)),PILAR,1.5);
+    const zero=[];
+    cont.forEach((p,i)=>{
+      const q=cont[(i+1)%4],s=f(...p),t=f(...q);
+      if(s*t<0){const k=s/(s-t);zero.push(T(p[0]+k*(q[0]-p[0]),p[1]+k*(q[1]-p[1])));}
+    });
+    if(zero.length===2)linha(g,zero,"#000",2);
+    for(const [i,j,nx,ny] of [["C","D",0,1],["A","B",0,-1],["A","C",-1,0],["B","D",1,0]]){
+      const p=[pts[i][0]+nx*folga,pts[i][1]+ny*folga],q=[pts[j][0]+nx*folga,pts[j][1]+ny*folga];
+      const fora=(P,v)=>[P[0]+nx*v*esc,P[1]+ny*v*esc];
+      for(let k=0;k<=20;k++){
+        const t=k/20,m=[p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])],v=val[i]+t*(val[j]-val[i]);
+        linha(g,[T(...m),T(...fora(m,v))],v>0?TRAC:COMP,1);
+      }
+      linha(g,[T(...p),T(...q)],PILAR,1.5);
+      linha(g,[p,fora(p,val[i]),fora(q,val[j]),q].map(z=>T(...z)),LINHA,1.2);
+    }
+    for(const k in pts){const [u,v]=pts[k];texto(g,nomes(k),...T(u+Math.sign(u)*.07,v+Math.sign(v)*.07),"#fff",letra);}
+    texto(g,titulo,cx,topo+8,"#80efff",14);
+    const y=cy+meiaA*E+14;
+    [["C",-1,0],["D",1,0],["A",-1,1],["B",1,1]].forEach(([k,lado,lin])=>
+      texto(g,"σ"+nomes(k)+" = "+fmt(val[k]),cx+lado*cw*.23,y+lin*17,"#fff",letra));
+    if(n%cols<cols-1||(cols===2&&n===1))
+      texto(g,n===2?"=":"+",n%cols<cols-1?cx+cw/2:cw*.04,n%cols<cols-1?cy:topo+ch+8,"#fff",26);
+  });
+  texto(g,"Tensões em "+unT+"  ·",w/2-8,alto-18,"#fff",12,"right");
+  texto(g,"■ compressão",w/2,alto-18,COMP,12,"left");texto(g,"■ tração",w/2+98,alto-18,TRAC,12,"left");
+}
+
+function desenhar(){
+  const c=$("cena"),w=c.clientWidth,h=c.clientHeight,g=preparar(c,w,h);
+  if(!res){texto(g,"Preencha os dados para ver o diagrama",w/2,h/2,"#fff",14);return;}
+  g.translate(ox,oy);g.scale(zoom,zoom);
+  (vista!=="Diagrama 2D"?cena3d:modoSuper?superposicao:cena2d)(g,w,h);
+}
+
+function atualizar(){
+  const v=eixo[0],h=eixo[1],uc=$("comp").value;
+  $("ley").textContent=`Valor de e${v} (+)`;$("lez").textContent=`Valor de e${h} (+)`;
+  $("ey").placeholder="Insira e"+v;$("ez").placeholder="Insira e"+h;
+  $("tih").textContent=`Inércia em ${h}`;$("tiv").textContent=`Inércia em ${v}`;
+  const n=["a","b","ey","ez","P"].map(id=>{const t=$(id).value.trim().replace(",",".");return t===""?NaN:Number(t);});
+  res=n.every(Number.isFinite)&&n[0]>0&&n[1]>0?calcular(...n,$("quad").value,$("forca").value,uc,unT):null;
+  $("ih").textContent=(res?fmt(res.ih)+" ":"")+uc+"^4";
+  $("iv").textContent=(res?fmt(res.iv)+" ":"")+uc+"^4";
+  for(const k of "ABCD"){$("t"+k).textContent="Tensão em "+nomes(k);$("s"+k).textContent=(res?fmt(res.s[k])+" ":"")+unT;}
+  desenharSecao();desenhar();
+}
+
+for(const [id,obj] of [["quad",QUADRANTES],["forca",FORCAS],["comp",COMPRIMENTOS]])
+  for(const k in obj)$(id).add(new Option(k,k));
+for(const e of EIXOS){
+  const bt=document.createElement("button");bt.type="button";bt.style.background=e[2];
+  bt.setAttribute("aria-label",`Eixo vertical ${e[0]}, horizontal ${e[1]}`);
+  bt.innerHTML=`<svg viewBox="0 0 126 66" aria-hidden="true"><path d="M31 12V51H70" fill="none" stroke="#000" stroke-width="1.5"/><path d="M31 3l-5 14h10zM79 51l-14-5v10z"/><text x="40" y="22" font-size="25">${e[0]}</text><text x="82" y="57" font-size="25">${e[1]}</text></svg>`;
+  bt.onclick=()=>{eixo=e;atualizar();};$("presets").append(bt);
+}
+function zerarZoom(){zoom=1;ox=oy=0;$("zerar").hidden=true;}
+function botoes(){
+  $("modo2d").hidden=vista!=="Diagrama 2D";
+  $("modo2d").textContent=modoSuper?"Ver só o total":"Ver superposição";
+  [...$("vistas").children].forEach(b=>{if(b.dataset.v)b.setAttribute("aria-pressed",b.dataset.v===vista);});
+}
+for(const nome of ["Esquema","Diagrama","Diagrama Sólido","Diagrama 2D"]){
+  const bt=document.createElement("button");bt.type="button";bt.textContent=nome;bt.dataset.v=nome;
+  bt.onclick=()=>{vista=nome;zerarZoom();botoes();desenhar();};$("vistas").append(bt);
+}
+const giro=$("giro");
+const rotGiro=()=>giro.textContent=girando?"⏸ Pausar":"▶ Girar";
+giro.onclick=()=>{girando=!girando;rotGiro();};rotGiro();botoes();
+
+for(const bt of document.querySelectorAll("#untensao button"))bt.onclick=()=>{
+  unT=bt.textContent;
+  for(const o of bt.parentNode.querySelectorAll("button"))o.setAttribute("aria-pressed",o===bt);
+  atualizar();
+};
+document.querySelectorAll("input,select").forEach(e=>e.addEventListener("input",atualizar));
+const c=$("cena");
+c.onpointerdown=e=>{arrasto=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId);};
+// zoom com a rodinha, centrado no ponteiro
+c.addEventListener("wheel",e=>{
+  if(!res)return;
+  e.preventDefault();
+  const box=c.getBoundingClientRect(),mx=e.clientX-box.left-c.clientLeft,my=e.clientY-box.top;
+  const novo=Math.max(.4,Math.min(8,zoom*Math.exp(-e.deltaY*(e.deltaMode?.05:.0015)))),k=novo/zoom;
+  ox=mx-(mx-ox)*k;oy=my-(my-oy)*k;zoom=novo;$("zerar").hidden=false;desenhar();
+},{passive:false});
+c.ondblclick=$("zerar").onclick=()=>{zerarZoom();desenhar();};
+$("modo2d").onclick=()=>{modoSuper=!modoSuper;zerarZoom();botoes();desenhar();};
+c.onpointermove=e=>{
+  if(!arrasto)return;
+  if(vista==="Diagrama 2D"){ox+=e.clientX-arrasto[0];oy+=e.clientY-arrasto[1];$("zerar").hidden=false;}
+  else{azim+=(e.clientX-arrasto[0])*.01;elev=Math.max(-.2,Math.min(1.5,elev+(e.clientY-arrasto[1])*.008));}
+  arrasto=[e.clientX,e.clientY];desenhar();
+};
+c.onpointerup=c.onpointercancel=()=>arrasto=null;
+addEventListener("resize",desenhar);
+let antes=0;
+(function quadro(t){
+  if(girando&&!arrasto&&vista!=="Diagrama 2D"&&res){azim+=Math.min(t-antes,100)*.00045||0;desenhar();}
+  antes=t||0;requestAnimationFrame(quadro);
+})(0);
+atualizar();
+</script>
+</body>
+</html>
